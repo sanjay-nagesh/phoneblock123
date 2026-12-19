@@ -29,7 +29,7 @@ function doGet(e) {
     if (action === 'approve' || action === 'deny') return decide_(p.id, p.t, action, p.confirm === '1');
     if (!p.key || p.key !== cfg_('APP_KEY', '')) return json_({ ok: false, error: 'bad key' });
     switch (action) {
-      case 'ping': return json_({ ok: true, partner: cfg_('PARTNER_EMAIL', '') !== '' });
+      case 'ping': return json_({ ok: true, partner: cfg_('PARTNER_EMAIL', '') !== '', partnerHint: mask_(cfg_('PARTNER_EMAIL', '')) });
       case 'request': return json_(createRequest_(p));
       case 'status': return json_(status_(p.id));
       case 'heartbeat': return json_(heartbeat_(p));
@@ -194,6 +194,12 @@ function page_(title, bodyHtml) {
     '<div style="font-family:sans-serif;max-width:480px;margin:40px auto;font-size:17px">' +
     '<h2>' + esc_(title) + '</h2>' + bodyHtml + '</div>'
   ).setTitle('PactLock').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+function mask_(email) {
+  const at = email.indexOf('@');
+  if (at < 1) return '';
+  return email.charAt(0) + '\u2022\u2022\u2022' + email.slice(at);
 }
 
 function esc_(s) {

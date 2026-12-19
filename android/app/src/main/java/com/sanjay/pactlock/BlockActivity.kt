@@ -1,132 +1,42 @@
 package com.sanjay.pactlock
 
-import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.widget.Button
-import android.widget.EditText
-import android.widget.TextView
-import kotlin.concurrent.thread
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.sanjay.pactlock.ui.BlockScreen
+import com.sanjay.pactlock.ui.PactTheme
 
-/** Full-screen "this app is locked" page with the unlock request flow. */
-class BlockActivity : Activity() {
+/** Full-screen lock page shown over a locked app. Always dark. */
+class BlockActivity : ComponentActivity() {
     companion object { const val EXTRA_PKG = "pkg" }
 
-    private val handler = Handler(Looper.getMainLooper())
-    private var pkg = ""
-    private lateinit var titleView: TextView
-    private lateinit var status: TextView
-    private lateinit var minutes: EditText
-    private lateinit var reason: EditText
-    private lateinit var send: Button
-
-    private val pollTask = object : Runnable {
-        override fun run() {
-            poll()
-            handler.postDelayed(this, 5000)
-        }
-    }
+    private var pkg by mutableStateOf("")
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val root = Ui.column(this)
-        titleView = Ui.title(this, "")
-        status = Ui.text(this, "")
-        minutes = Ui.input(this, "Minutes (1-240)", "15", numeric = true)
-        reason = Ui.input(this, "Reason for your partner (optional)")
-        send = Ui.button(this, "Ask partner to unlock") { request() }
-        root.addView(titleView)
-        root.addView(status)
-        root.addView(Ui.header(this, "How long?"))
-        root.addView(minutes)
-        root.addView(reason)
-        root.addView(send)
-        root.addView(Ui.button(this, "Never mind, go home") { goHome() })
-        setContentView(Ui.scroll(this, root))
-        readIntent(intent)
+        pkg = intent.getStringExtra(EXTRA_PKG) ?: ""
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = goHome()
+        })
+        setContent {
+            PactTheme(dark = true) {
+                key(pkg) { BlockScreen(pkg, onHome = ::goHome, onOpen = ::openApp) }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        readIntent(intent)
-    }
-
-    private fun readIntent(i: Intent?) {
-        pkg = i?.getStringExtra(EXTRA_PKG) ?: pkg
-        titleView.text = "${Ui.appLabel(this, pkg)} is locked"
-        refresh()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        refresh()
-        handler.post(pollTask)
-    }
-
-    override fun onPause() {
-        super.onPause()
-        handler.removeCallbacks(pollTask)
-    }
-
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() = goHome()
-
-    private fun refresh() {
-        if (Store.isUnlocked(this)) {
-            openApp()
-            return
-        }
-        val pd = Store.pending(this)
-        if (pd != null) {
-            status.text = if (pd.type == "edit")
-                "Waiting for your partner to approve a settings change..."
-            else
-                "Waiting for your partner to approve ${pd.minutes} min. This page updates by itself."
-            send.isEnabled = false
-        } else {
-            status.text = "Your partner gets an email with Approve and Deny buttons."
-            send.isEnabled = true
-        }
-    }
-
-    private fun request() {
-        val m = (minutes.text.toString().toIntOrNull() ?: 15).coerceIn(1, 240)
-        val r = reason.text.toString().trim()
-        val label = Ui.appLabel(this, pkg)
-        send.isEnabled = false
-        status.text = "Sending..."
-        thread {
-            val err = try {
-                Requests.send(this, "unlock", m, r, label); null
-            } catch (e: Exception) {
-                e.message ?: "unknown error"
-            }
-            runOnUiThread {
-                if (err != null) {
-                    status.text = "Couldn't send: $err"
-                    send.isEnabled = true
-                } else refresh()
-            }
-        }
-    }
-
-    private fun poll() {
-        if (Store.pending(this) == null) return
-        thread {
-            val st = try { Requests.poll(this) } catch (e: Exception) { "pending" }
-            runOnUiThread {
-                when (st) {
-                    "approved" -> refresh()
-                    "denied" -> {
-                        status.text = "Your partner said no."
-                        send.isEnabled = true
-                    }
-                }
-            }
-        }
+        pkg = intent.getStringExtra(EXTRA_PKG) ?: pkg
     }
 
     private fun openApp() {

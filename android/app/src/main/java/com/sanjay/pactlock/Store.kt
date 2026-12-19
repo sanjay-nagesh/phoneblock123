@@ -30,6 +30,17 @@ object Store {
     /** Settings can be changed freely before a pact, and only in an approved window during one. */
     fun canEdit(c: Context) = !pactActive(c) || now() < editUntil(c)
 
+    fun onboarded(c: Context) = p(c).getBoolean("onboarded", false)
+    fun setOnboarded(c: Context, v: Boolean) = p(c).edit().putBoolean("onboarded", v).apply()
+
+    /** Last time a heartbeat reached the backend. */
+    fun lastBeat(c: Context) = p(c).getLong("lastBeat", 0L)
+    fun setLastBeat(c: Context, t: Long) = p(c).edit().putLong("lastBeat", t).apply()
+
+    /** Masked partner email from the backend, e.g. "j•••@gmail.com". */
+    fun partner(c: Context): String = p(c).getString("partner", "")!!
+    fun setPartner(c: Context, v: String) = p(c).edit().putString("partner", v).apply()
+
     data class Pending(val id: String, val type: String, val minutes: Int, val app: String)
 
     fun pending(c: Context): Pending? {

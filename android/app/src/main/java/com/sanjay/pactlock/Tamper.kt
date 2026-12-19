@@ -33,7 +33,13 @@ object Tamper {
     fun beatNow(c: Context) {
         val app = c.applicationContext
         if (Store.backendUrl(app).isEmpty()) return
-        thread { try { Api.call(app, heartbeatParams(app)) } catch (_: Exception) {} }
+        thread {
+            try {
+                Api.call(app, heartbeatParams(app))
+                Store.setLastBeat(app, System.currentTimeMillis())
+            } catch (_: Exception) {
+            }
+        }
     }
 
     fun alert(c: Context, kind: String) {

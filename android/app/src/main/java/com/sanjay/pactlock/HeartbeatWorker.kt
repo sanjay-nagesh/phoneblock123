@@ -17,6 +17,7 @@ class HeartbeatWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, para
         if (Store.backendUrl(c).isEmpty()) return Result.success()
         return try {
             Api.call(c, Tamper.heartbeatParams(c))
+            Store.setLastBeat(c, System.currentTimeMillis())
             Requests.poll(c)
             Result.success()
         } catch (e: Exception) {

@@ -31,28 +31,28 @@ After editing the code later, use Deploy > Manage deployments > edit > New versi
 ### 2. Phone
 
 1. Download the APK: GitHub > Actions > latest "Build APK" run > Artifacts > PactLock-apk. Unzip it and install the APK (allow installs from unknown sources).
-2. Open PactLock and go top to bottom:
-   1. Paste the `/exec` URL and `APP_KEY`, then tap Save and test.
-   2. Turn on the lock service. On Android 13+, if it's greyed out: App info > three dots > Allow restricted settings, then try again.
-   3. Turn on uninstall protection.
-   4. Choose apps.
-   5. Start pact.
+2. Open PactLock and follow the four setup steps (connect, permissions, apps). On Android 13+, if the lock service is greyed out: App info > three dots > Allow restricted settings, then try again. Then tap Start pact on the home screen.
 3. Turn off battery optimization for PactLock (App info > Battery > Unrestricted), so check-ins don't stop and cause false "went quiet" alerts.
 
 ## Building locally
 
 Open `android/` in Android Studio, or run `./gradlew assembleDebug` there. The signing key is committed on purpose, so every build installs over the last one without uninstalling.
 
+## Project docs
+
+- `docs/business.md`: market, pricing, distribution, Play policy
+- `docs/technical-backlog.md`: known bypasses and the prioritized fix list
+
 ## Layout
 
 ```
 backend/Code.gs         Apps Script backend: requests, approvals, alerts
-android/app/src/main/   Kotlin app (no layout XML, no extra libraries besides WorkManager)
+android/app/src/main/   Kotlin app, Jetpack Compose + Material 3
+  ui/                   Theme, components, and every screen
   LockService.kt        Accessibility service that blocks locked apps
-  BlockActivity.kt      Lock screen and unlock request flow
-  MainActivity.kt       Setup and pact screen
-  AppPickerActivity.kt  Choose apps
+  BlockActivity.kt      Host for the full-screen lock page
+  MainActivity.kt       Host for onboarding, home, picker, settings
   HeartbeatWorker.kt    15 min check-in and approval pickup
   AdminReceiver.kt      Uninstall protection and its alerts
-  Api.kt, Requests.kt, Store.kt, Tamper.kt, Ui.kt
+  Api.kt, Requests.kt, Actions.kt, Store.kt, Tamper.kt
 ```

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_desc">PactLock watches which app is opening so it can block the apps you locked. It reads only the app name, never screen content.</string>
+</resources>
